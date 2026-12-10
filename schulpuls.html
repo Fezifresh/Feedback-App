@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SchulPuls – Schnelle Lehrer-Eltern-Kommunikation</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --surface-muted: #eef2f7;
+      --text-main: #182230;
+      --text-muted: #5e6c80;
+      --border: #dce3ed;
+
+      --primary: #2563eb;
+      --primary-light: #eff6ff;
+      --primary-dark: #1d4ed8;
+
+      --pos-bg: #ecfdf5;
+      --pos-border: #6ee7b7;
+      --pos-text: #065f46;
+      --pos-dot: #10b981;
+
+      --warn-bg: #fff7ed;
+      --warn-border: #fdba74;
+      --warn-text: #9a3412;
+      --warn-dot: #f97316;
+
+      --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.12);
+      --radius-md: 14px;
+      --radius-lg: 20px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text-main);
+      line-height: 1.4;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Schlanke Kopfzeile mit Rollen-Umschalter */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+    }
+
+    .header-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 1.05rem;
+      color: var(--primary);
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+
+    .brand-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 0.9rem;
+    }
+
+    .role-switcher {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--surface-muted);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      flex: 1;
+      max-width: 280px;
+    }
+
+    .role-btn {
+      min-height: 40px;
+      border: none;
+      background: transparent;
+      border-radius: 9px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.18s ease;
+      padding: 0 8px;
+    }
+
+    .role-btn.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Hauptbereich */
+    main {
+      flex: 1;
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+
+    .view-section {
+      display: none;
+    }
+
+    .view-section.active {
+      display: block;
+      animation: fadeIn 0.2s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Datumsauswahl Mo–Fr */
+    .week-bar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      padding: 0 2px;
+    }
+
+    .section-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .kw-pill {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-light);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .day-selector {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .day-btn {
+      min-height: 54px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      border-radius: var(--radius-md);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 6px 2px;
+      transition: all 0.15s ease;
+      position: relative;
+    }
+
+    .day-btn .day-short {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .day-btn .day-date {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .day-btn.today-indicator::after {
+      content: "Heute";
+      position: absolute;
+      top: -7px;
+      background: #0f172a;
+      color: #fff;
+      font-size: 0.6rem;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 999px;
+    }
+
+    .day-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+    }
+
+    .day-btn.active .day-short,
+    .day-btn.active .day-date {
+      color: #ffffff;
+    }
+
+    /* 2-Spalten-Raster (2x8) für 16 Schüler */
+    .students-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .student-card {
+      min-height: 62px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.1s ease, border-color 0.15s ease;
+      text-align: left;
+    }
+
+    .student-card:active {
+      transform: scale(0.97);
+    }
+
+    .student-card.has-entries {
+      border-color: #b8c7de;
+      background: #fcfdff;
+    }
+
+    .student-info {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--primary-light);
+      color: var(--primary);
+      font-weight: 800;
+      font-size: 0.85rem;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .student-name {
+      font-weight: 700;
+      font-size: 0.98rem;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-indicators {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 7px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 800;
+    }
+
+    .status-pill.pos {
+      background: var(--pos-bg);
+      color: var(--pos-text);
+      border: 1px solid var(--pos-border);
+    }
+
+    .status-pill.warn {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border: 1px solid var(--warn-border);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+
+    .dot.pos { background: var(--pos-dot); }
+    .dot.warn { background: var(--warn-dot); }
+
+    /* Eltern-Ansicht */
+    .parent-controls {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .child-select-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      min-width: 210px;
+    }
+
+    .child-select-group label {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    select {
+      min-height: 44px;
+      flex: 1;
+      border-radius: 11px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      padding: 0 12px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    /* 5-Spalten-Wochenansicht (horizontal scrollbar mit Snap auf schmalen Screens) */
+    .week-columns-wrapper {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(175px, 1fr));
+      gap: 10px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      padding-bottom: 8px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .week-col {
+      scroll-snap-align: start;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      min-height: 240px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .week-col.is-today {
+      border-color: var(--primary);
+    }
+
+    .week-col-header {
+      padding: 10px 12px;
+      background: var(--surface-muted);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .week-col.is-today .week-col-header {
+      background: var(--primary-light);
+    }
+
+    .week-col-day {
+      font-weight: 800;
+      font-size: 0.92rem;
+      color: var(--text-main);
+    }
+
+    .week-col-date {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .week-col-body {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .empty-day {
+      margin: auto 0;
+      text-align: center;
+      color: #94a3b8;
+      font-size: 0.84rem;
+      font-style: italic;
+      padding: 20px 6px;
+    }
+
+    .parent-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-size: 0.83rem;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .parent-badge.pos {
+      background: var(--pos-bg);
+      color: var(--pos-text);
+      border: 1px solid var(--pos-border);
+    }
+
+    .parent-badge.warn {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border: 1px solid var(--warn-border);
+    }
+
+    .parent-note-box {
+      margin-top: 4px;
+      background: #f8fafc;
+      border-left: 3px solid #94a3b8;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      color: var(--text-main);
+      word-break: break-word;
+    }
+
+    .parent-note-title {
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .scroll-hint {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      text-align: right;
+      margin-bottom: 6px;
+    }
+
+    @media (min-width: 920px) {
+      .scroll-hint { display: none; }
+    }
+
+    /* Bottom-Sheet Overlay */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.48);
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .sheet-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .bottom-sheet {
+      width: 100%;
+      max-width: 600px;
+      max-height: 90dvh;
+      background: var(--surface);
+      border-top-left-radius: var(--radius-lg);
+      border-top-right-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      transform: translateY(100%);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .sheet-backdrop.open .bottom-sheet {
+      transform: translateY(0);
+    }
+
+    .sheet-handle-bar {
+      padding: 10px 0 4px;
+      display: flex;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .sheet-handle {
+      width: 40px;
+      height: 5px;
+      border-radius: 999px;
+      background: #cbd5e1;
+    }
+
+    .sheet-header {
+      padding: 6px 18px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sheet-title-wrap h2 {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .sheet-subtitle {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .close-btn {
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 1.2rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .sheet-content {
+      padding: 14px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .chip-group-title {
+      font-size: 0.8rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chip-group-title.pos { color: var(--pos-text); }
+    .chip-group-title.warn { color: var(--warn-text); }
+
+    .chips-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .toggle-chip {
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text-main);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.14s ease;
+      user-select: none;
+    }
+
+    .toggle-chip.pos.selected {
+      background: var(--pos-bg);
+      border-color: var(--pos-dot);
+      color: var(--pos-text);
+      font-weight: 700;
+    }
+
+    .toggle-chip.warn.selected {
+      background: var(--warn-bg);
+      border-color: var(--warn-dot);
+      color: var(--warn-text);
+      font-weight: 700;
+    }
+
+    .note-field-wrap label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    .note-input {
+      width: 100%;
+      min-height: 68px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      color: var(--text-main);
+      resize: vertical;
+      background: var(--bg);
+    }
+
+    .note-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #fff;
+    }
+
+    .sheet-footer {
+      padding: 12px 18px calc(14px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-clear {
+      min-height: 50px;
+      padding: 0 14px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .btn-save {
+      flex: 1;
+      min-height: 50px;
+      border: none;
+      border-radius: 14px;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.3);
+    }
+
+    .btn-save:active {
+      background: var(--primary-dark);
+      transform: scale(0.99);
+    }
+
+    /* Footer */
+    footer {
+      max-width: 960px;
+      width: 100%;
+      margin: 12px auto 0;
+      padding: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .btn-reset {
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-reset:hover {
+      border-color: #f87171;
+      color: #b91c1c;
+    }
+
+    /* Toast Feedback */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      box-shadow: var(--shadow-md);
+      z-index: 60;
+      opacity: 0;
+      transition: all 0.25s ease;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Schlanke Kopfzeile mit Rollen-Umschalter -->
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-badge">✓</div>
+        <span>SchulPuls</span>
+      </div>
+      <div class="role-switcher" role="tablist" aria-label="Ansicht wechseln">
+        <button id="btnRoleTeacher" class="role-btn active" type="button">Lehrer-Ansicht</button>
+        <button id="btnRoleParent" class="role-btn" type="button">Eltern-Ansicht</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. LEHRER-ANSICHT -->
+    <section id="teacherView" class="view-section active" aria-label="Lehrer-Ansicht">
+      <div class="week-bar-header">
+        <span class="section-label">Schulwoche auswählen</span>
+        <span id="teacherKwBadge" class="kw-pill">KW --</span>
+      </div>
+
+      <div id="daySelector" class="day-selector"></div>
+
+      <div class="week-bar-header" style="margin-top: 4px;">
+        <span class="section-label">Klasse 4b (16 Schüler)</span>
+        <span id="selectedDayLabel" style="font-size: 0.82rem; font-weight: 700; color: var(--text-main);"></span>
+      </div>
+
+      <div id="studentsGrid" class="students-grid"></div>
+    </section>
+
+    <!-- 2. ELTERN-ANSICHT -->
+    <section id="parentView" class="view-section" aria-label="Eltern-Ansicht">
+      <div class="parent-controls">
+        <div class="child-select-group">
+          <label for="childSelect">Kind auswählen:</label>
+          <select id="childSelect"></select>
+        </div>
+        <span id="parentKwBadge" class="kw-pill">Aktuelle Kalenderwoche</span>
+      </div>
+
+      <div class="scroll-hint">← Wischen für weitere Wochentage →</div>
+      <div id="parentWeekGrid" class="week-columns-wrapper"></div>
+    </section>
+  </main>
+
+  <footer>
+    <span>Prototyp · Lokale Speicherung im Browser</span>
+    <button id="btnResetDemo" class="btn-reset" type="button">Demo-Daten zurücksetzen</button>
+  </footer>
+
+  <!-- Bottom-Sheet für Schüler-Eintrag -->
+  <div id="sheetBackdrop" class="sheet-backdrop" aria-hidden="true">
+    <div class="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="sheetStudentTitle">
+      <div class="sheet-handle-bar" id="sheetHandleClose">
+        <div class="sheet-handle"></div>
+      </div>
+      <div class="sheet-header">
+        <div class="sheet-title-wrap">
+          <h2 id="sheetStudentTitle">Schülername</h2>
+          <div id="sheetDateSubtitle" class="sheet-subtitle">Wochentag, Datum</div>
+        </div>
+        <button id="btnCloseSheet" class="close-btn" type="button" aria-label="Schließen">✕</button>
+      </div>
+
+      <div class="sheet-content">
+        <div>
+          <div class="chip-group-title pos">● Positives Feedback</div>
+          <div id="posChipsContainer" class="chips-wrap"></div>
+        </div>
+
+        <div>
+          <div class="chip-group-title warn">● Hinweise &amp; Beobachtungen</div>
+          <div id="warnChipsContainer" class="chips-wrap"></div>
+        </div>
+
+        <div class="note-field-wrap">
+          <label for="noteTextarea">Kurze Erläuterung (optional)</label>
+          <textarea
+            id="noteTextarea"
+            class="note-input"
+            placeholder="z. B. Hat heute toll beim Aufräumen geholfen oder Arbeitsblatt nicht dabei..."
+          ></textarea>
+        </div>
+      </div>
+
+      <div class="sheet-footer">
+        <button id="btnClearEntry" class="btn-clear" type="button">Leeren</button>
+        <button id="btnSaveEntry" class="btn-save" type="button">Speichern &amp; Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status">Gespeichert</div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const STORAGE_KEY = "schulpuls_prototyp_v1";
+
+      const STUDENTS = [
+        "Leon", "Mia", "Lukas", "Emma",
+        "Noah", "Hannah", "Jonas", "Lena",
+        "Paul", "Sofia", "Finn", "Emilia",
+        "Elias", "Marie", "Felix", "Anna"
+      ];
+
+      const POSITIVE_ITEMS = [
+        "Gute Mitarbeit",
+        "Hilfsbereit",
+        "Tolles Arbeitsverhalten",
+        "Lob"
+      ];
+
+      const WARNING_ITEMS = [
+        "Unterrichtsstörung",
+        "Hausaufgabe vergessen",
+        "Material fehlt",
+        "Konflikt in der Pause",
+        "Unpünktlich"
+      ];
+
+      const DAY_NAMES_SHORT = ["Mo", "Di", "Mi", "Do", "Fr"];
+      const DAY_NAMES_FULL = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag"];
+
+      // Hilfsfunktionen für aktuelles Datum & Schulwoche (Mo–Fr)
+      function toIsoDate(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, "0");
+        const d = String(date.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+
+      function formatShortDate(date) {
+        const d = String(date.getDate()).padStart(2, "0");
+        const m = String(date.getMonth() + 1).padStart(2, "0");
+        return `${d}.${m}.`;
+      }
+
+      function getISOWeekNumber(date) {
+        const temp = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+        const dayNum = temp.getUTCDay() || 7;
+        temp.setUTCDate(temp.getUTCDate() + 4 - dayNum);
+        const yearStart = new Date(Date.UTC(temp.getUTCFullYear(), 0, 1));
+        return Math.ceil((((temp - yearStart) / 86400000) + 1) / 7);
+      }
+
+      function getCurrentSchoolWeek() {
+        const now = new Date();
+        const todayIso = toIsoDate(now);
+        const dayOfWeek = now.getDay(); // 0 = So, 1 = Mo ... 6 = Sa
+        // Wenn Wochenende (Sa=6, So=0), zeigen wir die gerade beendete Woche (Mo-Fr), sonst aktuelle Woche
+        const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+        const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday);
+
+        const days = [];
+        for (let i = 0; i < 5; i++) {
+          const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+          const iso = toIsoDate(d);
+          days.push({
+            index: i,
+            iso,
+            shortName: DAY_NAMES_SHORT[i],
+            fullName: DAY_NAMES_FULL[i],
+            shortDate: formatShortDate(d),
+            isToday: iso === todayIso
+          });
+        }
+
+        const todayMatch = days.find((d) => d.isToday);
+        const defaultSelectedIso = todayMatch ? todayMatch.iso : days[0].iso;
+
+        return {
+          kw: getISOWeekNumber(monday),
+          days,
+          defaultSelectedIso
+        };
+      }
+
+      const schoolWeek = getCurrentSchoolWeek();
+
+      // Demo-Startdaten für realistisches sofortiges Testen
+      function createInitialDemoData() {
+        const d0 = schoolWeek.days[0].iso;
+        const d1 = schoolWeek.days[1].iso;
+        const d2 = schoolWeek.days[2].iso;
+        const today = schoolWeek.defaultSelectedIso;
+
+        return {
+          [d0]: {
+            "Leon": { items: ["Gute Mitarbeit", "Lob"], note: "Hat ein tolles Referat gehalten." },
+            "Mia": { items: ["Hausaufgabe vergessen"], note: "Mathe-Arbeitsblatt wird morgen nachgereicht." },
+            "Noah": { items: ["Hilfsbereit"], note: "Hat einem Mitschüler beim Tragen geholfen." }
+          },
+          [d1]: {
+            "Leon": { items: ["Material fehlt"], note: "Zirkel und Geodreieck fehlten." },
+            "Emma": { items: ["Tolles Arbeitsverhalten"], note: "" },
+            "Lukas": { items: ["Konflikt in der Pause"], note: "Wurde im Gespräch gemeinsam geklärt." }
+          },
+          [d2]: {
+            "Sofia": { items: ["Gute Mitarbeit", "Hilfsbereit"], note: "" },
+            "Felix": { items: ["Unpünktlich"], note: "10 Minuten nach der großen Pause." }
+          },
+          [today]: {
+            ...(d0 === today ? {
+              "Leon": { items: ["Gute Mitarbeit", "Lob"], note: "Hat ein tolles Referat gehalten." },
+              "Mia": { items: ["Hausaufgabe vergessen"], note: "Mathe-Arbeitsblatt wird morgen nachgereicht." }
+            } : {
+              "Hannah": { items: ["Tolles Arbeitsverhalten"], note: "Sehr konzentriert gearbeitet." },
+              "Jonas": { items: ["Unterrichtsstörung", "Material fehlt"], note: "Bitte Federmäppchen auffüllen." }
+            })
+          }
+        };
+      }
+
+      // Zustand laden / speichern
+      function loadEntries() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === "object") return parsed;
+          }
+        } catch (e) {
+          console.warn("Konnte localStorage nicht lesen:", e);
+        }
+        const demo = createInitialDemoData();
+        saveEntries(demo);
+        return demo;
+      }
+
+      function saveEntries(data) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        } catch (e) {
+          console.warn("Konnte localStorage nicht schreiben:", e);
+        }
+      }
+
+      // App-State
+      let entries = loadEntries();
+      let selectedDateIso = schoolWeek.defaultSelectedIso;
+      let activeStudent = null;
+      let draftItems = new Set();
+      let selectedChildForParent = STUDENTS[0];
+
+      // DOM-Referenzen
+      const btnRoleTeacher = document.getElementById("btnRoleTeacher");
+      const btnRoleParent = document.getElementById("btnRoleParent");
+      const teacherView = document.getElementById("teacherView");
+      const parentView = document.getElementById("parentView");
+
+      const teacherKwBadge = document.getElementById("teacherKwBadge");
+      const parentKwBadge = document.getElementById("parentKwBadge");
+      const daySelector = document.getElementById("daySelector");
+      const selectedDayLabel = document.getElementById("selectedDayLabel");
+      const studentsGrid = document.getElementById("studentsGrid");
+
+      const childSelect = document.getElementById("childSelect");
+      const parentWeekGrid = document.getElementById("parentWeekGrid");
+
+      const sheetBackdrop = document.getElementById("sheetBackdrop");
+      const sheetStudentTitle = document.getElementById("sheetStudentTitle");
+      const sheetDateSubtitle = document.getElementById("sheetDateSubtitle");
+      const posChipsContainer = document.getElementById("posChipsContainer");
+      const warnChipsContainer = document.getElementById("warnChipsContainer");
+      const noteTextarea = document.getElementById("noteTextarea");
+      const btnCloseSheet = document.getElementById("btnCloseSheet");
+      const sheetHandleClose = document.getElementById("sheetHandleClose");
+      const btnClearEntry = document.getElementById("btnClearEntry");
+      const btnSaveEntry = document.getElementById("btnSaveEntry");
+      const btnResetDemo = document.getElementById("btnResetDemo");
+      const toastEl = document.getElementById("toast");
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove("show");
+        }, 2000);
+      }
+
+      // Rollen-Umschalter
+      function setRole(role) {
+        const isTeacher = role === "teacher";
+        btnRoleTeacher.classList.toggle("active", isTeacher);
+        btnRoleParent.classList.toggle("active", !isTeacher);
+        teacherView.classList.toggle("active", isTeacher);
+        parentView.classList.toggle("active", !isTeacher);
+
+        if (!isTeacher) {
+          renderParentWeek();
+        } else {
+          renderStudentsGrid();
+        }
+      }
+
+      btnRoleTeacher.addEventListener("click", () => setRole("teacher"));
+      btnRoleParent.addEventListener("click", () => setRole("parent"));
+
+      // Kalenderwoche setzen
+      teacherKwBadge.textContent = `KW ${schoolWeek.kw}`;
+      parentKwBadge.textContent = `KW ${schoolWeek.kw} (${schoolWeek.days[0].shortDate} – ${schoolWeek.days[4].shortDate})`;
+
+      // Datumsauswahl (Mo-Fr) rendern
+      function renderDaySelector() {
+        daySelector.innerHTML = "";
+        schoolWeek.days.forEach((day) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "day-btn";
+          if (day.isToday) btn.classList.add("today-indicator");
+          if (day.iso === selectedDateIso) btn.classList.add("active");
+
+          btn.innerHTML = `
+            <span class="day-short">${day.shortName}</span>
+            <span class="day-date">${day.shortDate}</span>
+          `;
+
+          btn.addEventListener("click", () => {
+            selectedDateIso = day.iso;
+            renderDaySelector();
+            renderStudentsGrid();
+          });
+
+          daySelector.appendChild(btn);
+        });
+
+        const currentDayObj = schoolWeek.days.find((d) => d.iso === selectedDateIso);
+        if (currentDayObj) {
+          selectedDayLabel.textContent = `${currentDayObj.fullName}, ${currentDayObj.shortDate}${currentDayObj.isToday ? " (Heute)" : ""}`;
+        }
+      }
+
+      // Schüler-Kacheln (2x8 Raster) rendern
+      function renderStudentsGrid() {
+        studentsGrid.innerHTML = "";
+        const dayData = entries[selectedDateIso] || {};
+
+        STUDENTS.forEach((student) => {
+          const record = dayData[student];
+          const items = record && Array.isArray(record.items) ? record.items : [];
+          const note = record && record.note ? record.note.trim() : "";
+
+          const posCount = items.filter((item) => POSITIVE_ITEMS.includes(item)).length;
+          const warnCount = items.filter((item) => WARNING_ITEMS.includes(item)).length;
+          const hasAnything = posCount > 0 || warnCount > 0 || note.length > 0;
+
+          const card = document.createElement("button");
+          card.type = "button";
+          card.className = `student-card${hasAnything ? " has-entries" : ""}`;
+
+          let badgesHtml = "";
+          if (posCount > 0) {
+            badgesHtml += `<span class="status-pill pos"><span class="dot pos"></span>${posCount}</span>`;
+          }
+          if (warnCount > 0) {
+            badgesHtml += `<span class="status-pill warn"><span class="dot warn"></span>${warnCount}</span>`;
+          }
+          if (posCount === 0 && warnCount === 0 && note.length > 0) {
+            badgesHtml += `<span class="status-pill" style="background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;">✎</span>`;
+          }
+
+          card.innerHTML = `
+            <div class="student-info">
+              <div class="avatar">${student.slice(0, 2).toUpperCase()}</div>
+              <span class="student-name">${student}</span>
+            </div>
+            <div class="status-indicators">${badgesHtml}</div>
+          `;
+
+          card.addEventListener("click", () => openBottomSheet(student));
+          studentsGrid.appendChild(card);
+        });
+      }
+
+      // Bottom-Sheet öffnen & füllen
+      function openBottomSheet(student) {
+        activeStudent = student;
+        const currentDayObj = schoolWeek.days.find((d) => d.iso === selectedDateIso);
+        sheetStudentTitle.textContent = student;
+        sheetDateSubtitle.textContent = currentDayObj
+          ? `${currentDayObj.fullName}, ${currentDayObj.shortDate}${currentDayObj.isToday ? " (Heute)" : ""}`
+          : selectedDateIso;
+
+        const existing = (entries[selectedDateIso] && entries[selectedDateIso][student]) || { items: [], note: "" };
+        draftItems = new Set(existing.items || []);
+        noteTextarea.value = existing.note || "";
+
+        renderSheetChips();
+
+        sheetBackdrop.classList.add("open");
+        sheetBackdrop.setAttribute("aria-hidden", "false");
+      }
+
+      function closeBottomSheet() {
+        sheetBackdrop.classList.remove("open");
+        sheetBackdrop.setAttribute("aria-hidden", "true");
+        activeStudent = null;
+      }
+
+      function renderSheetChips() {
+        posChipsContainer.innerHTML = "";
+        POSITIVE_ITEMS.forEach((label) => {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          const isSelected = draftItems.has(label);
+          chip.className = `toggle-chip pos${isSelected ? " selected" : ""}`;
+          chip.textContent = `${isSelected ? "✓ " : ""}${label}`;
+          chip.addEventListener("click", () => {
+            if (draftItems.has(label)) {
+              draftItems.delete(label);
+            } else {
+              draftItems.add(label);
+            }
+            renderSheetChips();
+          });
+          posChipsContainer.appendChild(chip);
+        });
+
+        warnChipsContainer.innerHTML = "";
+        WARNING_ITEMS.forEach((label) => {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          const isSelected = draftItems.has(label);
+          chip.className = `toggle-chip warn${isSelected ? " selected" : ""}`;
+          chip.textContent = `${isSelected ? "✓ " : ""}${label}`;
+          chip.addEventListener("click", () => {
+            if (draftItems.has(label)) {
+              draftItems.delete(label);
+            } else {
+              draftItems.add(label);
+            }
+            renderSheetChips();
+          });
+          warnChipsContainer.appendChild(chip);
+        });
+      }
+
+      btnClearEntry.addEventListener("click", () => {
+        draftItems.clear();
+        noteTextarea.value = "";
+        renderSheetChips();
+      });
+
+      btnSaveEntry.addEventListener("click", () => {
+        if (!activeStudent) return;
+
+        const chosenItems = Array.from(draftItems);
+        const noteText = noteTextarea.value.trim();
+
+        if (!entries[selectedDateIso]) {
+          entries[selectedDateIso] = {};
+        }
+
+        if (chosenItems.length === 0 && noteText === "") {
+          delete entries[selectedDateIso][activeStudent];
+        } else {
+          entries[selectedDateIso][activeStudent] = {
+            items: chosenItems,
+            note: noteText
+          };
+        }
+
+        saveEntries(entries);
+        const savedName = activeStudent;
+        closeBottomSheet();
+        renderStudentsGrid();
+        showToast(`Für ${savedName} gespeichert`);
+      });
+
+      btnCloseSheet.addEventListener("click", closeBottomSheet);
+      sheetHandleClose.addEventListener("click", closeBottomSheet);
+      sheetBackdrop.addEventListener("click", (e) => {
+        if (e.target === sheetBackdrop) {
+          closeBottomSheet();
+        }
+      });
+
+      // Eltern-Ansicht: Dropdown & 5-Spalten-Wochenübersicht
+      function initChildDropdown() {
+        childSelect.innerHTML = "";
+        STUDENTS.forEach((student) => {
+          const opt = document.createElement("option");
+          opt.value = student;
+          opt.textContent = student;
+          childSelect.appendChild(opt);
+        });
+        childSelect.value = selectedChildForParent;
+        childSelect.addEventListener("change", () => {
+          selectedChildForParent = childSelect.value;
+          renderParentWeek();
+        });
+      }
+
+      function escapeHtml(str) {
+        return str
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function renderParentWeek() {
+        parentWeekGrid.innerHTML = "";
+
+        schoolWeek.days.forEach((day) => {
+          const dayRecord = entries[day.iso] && entries[day.iso][selectedChildForParent];
+          const items = dayRecord && Array.isArray(dayRecord.items) ? dayRecord.items : [];
+          const note = dayRecord && dayRecord.note ? dayRecord.note.trim() : "";
+
+          const col = document.createElement("div");
+          col.className = `week-col${day.isToday ? " is-today" : ""}`;
+
+          let bodyHtml = "";
+          if (items.length === 0 && !note) {
+            bodyHtml = `<div class="empty-day">Keine Meldungen</div>`;
+          } else {
+            items.forEach((item) => {
+              const isPos = POSITIVE_ITEMS.includes(item);
+              const cls = isPos ? "pos" : "warn";
+              const icon = isPos ? "✓" : "!";
+              bodyHtml += `<div class="parent-badge ${cls}"><span>${icon}</span><span>${escapeHtml(item)}</span></div>`;
+            });
+
+            if (note) {
+              bodyHtml += `
+                <div class="parent-note-box">
+                  <div class="parent-note-title">Hinweis der Lehrkraft</div>
+                  <div>${escapeHtml(note)}</div>
+                </div>
+              `;
+            }
+          }
+
+          col.innerHTML = `
+            <div class="week-col-header">
+              <span class="week-col-day">${day.fullName}${day.isToday ? " · Heute" : ""}</span>
+              <span class="week-col-date">${day.shortDate}</span>
+            </div>
+            <div class="week-col-body">${bodyHtml}</div>
+          `;
+
+          parentWeekGrid.appendChild(col);
+        });
+      }
+
+      // Demo-Daten zurücksetzen
+      btnResetDemo.addEventListener("click", () => {
+        entries = createInitialDemoData();
+        saveEntries(entries);
+        selectedDateIso = schoolWeek.defaultSelectedIso;
+        renderDaySelector();
+        renderStudentsGrid();
+        renderParentWeek();
+        showToast("Demo-Daten zurückgesetzt");
+      });
+
+      // Initialisierung
+      initChildDropdown();
+      renderDaySelector();
+      renderStudentsGrid();
+      renderParentWeek();
+    })();
+  </script>
+</body>
+</html>
