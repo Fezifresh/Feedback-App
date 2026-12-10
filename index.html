@@ -3,7 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SchulPuls – Echtzeit Lehrer-Eltern-Kommunikation</title>
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Feedback" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%232563eb'/%3E%3Cpath d='M136 164c0-24.3 19.7-44 44-44h152c24.3 0 44 19.7 44 44v136c0 24.3-19.7 44-44 44H224l-58 48v-48h-2c-15.5 0-28-12.5-28-28V164z' fill='%23ffffff'/%3E%3Cpath d='M202 232l36 36 76-76' fill='none' stroke='%2310b981' stroke-width='28' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%232563eb'/%3E%3Cpath d='M136 164c0-24.3 19.7-44 44-44h152c24.3 0 44 19.7 44 44v136c0 24.3-19.7 44-44 44H224l-58 48v-48h-2c-15.5 0-28-12.5-28-28V164z' fill='%23ffffff'/%3E%3Cpath d='M202 232l36 36 76-76' fill='none' stroke='%2310b981' stroke-width='28' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <title>KlassenFeedback – Echtzeit Lehrer-Eltern-Kommunikation</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
@@ -1422,6 +1430,56 @@
       gap: 10px;
     }
 
+    .btn-install-hint {
+      min-height: 36px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--primary);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .btn-install-hint:hover {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    .install-guide-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .install-guide-card h3 {
+      margin: 0 0 6px;
+      font-size: 0.94rem;
+      font-weight: 800;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .install-guide-card ol {
+      margin: 0;
+      padding-left: 20px;
+      font-size: 0.86rem;
+      color: var(--text-main);
+      line-height: 1.5;
+    }
+
+    .install-guide-card li + li {
+      margin-top: 4px;
+    }
+
     /* Toast Feedback */
     .toast {
       position: fixed;
@@ -1699,7 +1757,8 @@
   </main>
 
   <footer id="appFooter">
-    <span>SchulPuls · Supabase Echtzeit &amp; Auth</span>
+    <span>KlassenFeedback · Supabase Echtzeit &amp; Auth</span>
+    <button type="button" id="btnOpenInstallModal" class="btn-install-hint">📲 Auf dem Handy installieren</button>
     <span id="syncStatusText">Bereit</span>
   </footer>
 
@@ -1882,6 +1941,46 @@
           <button type="submit" id="btnConfirmAssignClasses" class="btn-save">Zuordnung speichern</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Modal für Installations-Anleitung (iOS & Android) -->
+  <div id="installGuideBackdrop" class="sheet-backdrop" aria-hidden="true">
+    <div class="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="installGuideTitle">
+      <div class="sheet-handle-bar" id="installGuideHandleClose">
+        <div class="sheet-handle"></div>
+      </div>
+      <div class="sheet-header">
+        <div class="sheet-title-wrap">
+          <h2 id="installGuideTitle">App auf dem Handy installieren</h2>
+          <div class="sheet-subtitle">Startet ohne Adresszeile wie eine native App</div>
+        </div>
+        <button id="btnCloseInstallGuide" class="close-btn" type="button" aria-label="Schließen">✕</button>
+      </div>
+
+      <div class="sheet-content">
+        <div class="install-guide-card">
+          <h3>🍎 iPhone &amp; iPad (Safari)</h3>
+          <ol>
+            <li>Tippe unten in Safari auf das <strong>Teilen-Symbol</strong> (Viereck mit Pfeil nach oben).</li>
+            <li>Scrolle etwas nach unten und wähle <strong>„Zum Home-Bildschirm“</strong>.</li>
+            <li>Bestätige oben rechts mit <strong>„Hinzufügen“</strong>.</li>
+          </ol>
+        </div>
+
+        <div class="install-guide-card">
+          <h3>🤖 Android (Chrome)</h3>
+          <ol>
+            <li>Tippe oben rechts auf das <strong>Drei-Punkte-Menü (⋮)</strong>.</li>
+            <li>Wähle <strong>„App installieren“</strong> oder <strong>„Zum Startbildschirm zufügen“</strong>.</li>
+            <li>Bestätige die Installation im Dialogfenster.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="sheet-footer">
+        <button type="button" id="btnDismissInstallGuide" class="btn-save">Verstanden</button>
+      </div>
     </div>
   </div>
 
@@ -3910,6 +4009,50 @@
         });
       } else {
         showLoginView();
+      }
+      // =========================================================================
+      // PWA INSTALLATIONS-HINWEIS & SERVICE WORKER REGISTRIERUNG
+      // =========================================================================
+      const btnOpenInstallModal = document.getElementById("btnOpenInstallModal");
+      const installGuideBackdrop = document.getElementById("installGuideBackdrop");
+      const installGuideHandleClose = document.getElementById("installGuideHandleClose");
+      const btnCloseInstallGuide = document.getElementById("btnCloseInstallGuide");
+      const btnDismissInstallGuide = document.getElementById("btnDismissInstallGuide");
+
+      function openInstallGuideModal() {
+        installGuideBackdrop.classList.add("open");
+        installGuideBackdrop.setAttribute("aria-hidden", "false");
+      }
+
+      function closeInstallGuideModal() {
+        installGuideBackdrop.classList.remove("open");
+        installGuideBackdrop.setAttribute("aria-hidden", "true");
+      }
+
+      if (btnOpenInstallModal) {
+        btnOpenInstallModal.addEventListener("click", openInstallGuideModal);
+      }
+      if (btnCloseInstallGuide) {
+        btnCloseInstallGuide.addEventListener("click", closeInstallGuideModal);
+      }
+      if (installGuideHandleClose) {
+        installGuideHandleClose.addEventListener("click", closeInstallGuideModal);
+      }
+      if (btnDismissInstallGuide) {
+        btnDismissInstallGuide.addEventListener("click", closeInstallGuideModal);
+      }
+      if (installGuideBackdrop) {
+        installGuideBackdrop.addEventListener("click", (e) => {
+          if (e.target === installGuideBackdrop) closeInstallGuideModal();
+        });
+      }
+
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker
+            .register("./sw.js")
+            .catch((err) => console.warn("Service Worker Registrierung fehlgeschlagen:", err));
+        });
       }
     })();
   </script>

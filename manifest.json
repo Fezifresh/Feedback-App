@@ -1,0 +1,20 @@
+{
+  "name": "KlassenFeedback",
+  "short_name": "Feedback",
+  "description": "Echtzeit Lehrer-Eltern-Kommunikation für den Schulalltag",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f4f7fb",
+  "theme_color": "#2563eb",
+  "lang": "de",
+  "icons": [
+    {
+      "src": "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%232563eb'/%3E%3Cpath d='M136 164c0-24.3 19.7-44 44-44h152c24.3 0 44 19.7 44 44v136c0 24.3-19.7 44-44 44H224l-58 48v-48h-2c-15.5 0-28-12.5-28-28V164z' fill='%23ffffff'/%3E%3Cpath d='M202 232l36 36 76-76' fill='none' stroke='%2310b981' stroke-width='28' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
